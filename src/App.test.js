@@ -1,18 +1,18 @@
-import {fireEvent,render,screen} from '@testing-library/react';
+import {fireEvent,render,screen,within} from '@testing-library/react';
 import App from './App';
 import {PRODUCTS,PARTS,STAGES,orderUrl} from './millingData';
 import {narrationText,LANGUAGES} from './Narration';
 jest.mock('./CinematicScene',()=>()=> <div>Cinematic mill</div>);
 const next=name=>fireEvent.click(screen.getByRole('button',{name}));
-function arrival(){fireEvent.change(screen.getByLabelText('Customer name'),{target:{value:'Asha'}});for(const name of ['Clean and dust-free','Remove every small stone','Completely dry'])fireEvent.click(screen.getByRole('checkbox',{name}));}
+function arrival(){fireEvent.change(screen.getByLabelText('Customer name'),{target:{value:'Asha'}});next('Continue →');next('Continue →');next('50 kg');next('Continue →');for(const name of ['Clean and dust-free','Remove every small stone','Completely dry'])fireEvent.click(screen.getByRole('checkbox',{name}));}
 test('fixed pricing, required checklist and receipt confirmation',()=>{
  render(<App/>);
- next(/Turmeric/);
- expect(screen.getByText('₹1,250')).toBeInTheDocument();
- next(/Weigh my batch/);
- expect(screen.getByRole('alert')).toHaveTextContent(/preparation checks/);
+ fireEvent.click(within(screen.getByRole('group',{name:'Choose milling service'})).getByRole('button',{name:/Turmeric/}));
+ expect(screen.getAllByText('₹1,250').length).toBeGreaterThan(0);
+ next('Continue →');
+ expect(screen.getByRole('alert')).toHaveTextContent(/name/);
  arrival();
- next('50 kg'); next(/Weigh my batch/);
+ next(/Weigh my batch/);
  expect(screen.getByRole('heading',{name:'Digital weighing'})).toBeInTheDocument();
  expect(screen.getAllByText('₹2,500').length).toBeGreaterThan(0);
  next(/Review receipt/);
@@ -22,8 +22,10 @@ test('fixed pricing, required checklist and receipt confirmation',()=>{
  expect(screen.getByRole('heading',{name:'Pour & feed'})).toBeInTheDocument();
  next(/Inspect the mill/);expect(screen.getByRole('heading',{name:'Master cutaway'})).toBeInTheDocument();
  next(/Collect powder/);next(/Finish booking/);
- expect(screen.getByRole('heading',{name:'Complete your request'})).toBeInTheDocument();
+ expect(screen.getByRole('heading',{name:'How can we reach you?'})).toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('Mobile phone'),{target:{value:'8008203852'}});next('Continue →');
  next('Request delivery');expect(screen.getByLabelText(/Delivery address/)).toBeRequired();
+ fireEvent.change(screen.getByLabelText(/Delivery address/),{target:{value:'Demo address'}});next('Continue →');next('Continue →');expect(screen.getByRole('heading',{name:'Complete your request'})).toBeInTheDocument();
 });
 test('camera fallback',()=>{render(<App/>);next('Use Camera');expect(screen.getByRole('status')).toHaveTextContent(/Camera unavailable/);});
 test('product rates, seven stages and components, WhatsApp order detail',()=>{

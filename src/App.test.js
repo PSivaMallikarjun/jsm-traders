@@ -1,28 +1,35 @@
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent,render,screen} from '@testing-library/react';
 import App from './App';
-import {getSteps, PRODUCTS, orderUrl} from './millingData';
-jest.mock('./MillScene',()=>()=> <div>Animated milling illustration</div>);
-test('selects spices and changes stages, quantity and price',()=>{
-  render(<App/>);
-  fireEvent.click(screen.getByRole('button',{name:/Turmeric/}));
-  expect(screen.getByRole('heading',{name:/dried roots/})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'50 kg'}));
-  expect(screen.getByText('₹250')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:/Next/}));
-  expect(screen.getByRole('heading',{name:'Confirm payment'})).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Cash'}));
-  expect(screen.getByRole('button',{name:'Cash'})).toHaveAttribute('aria-pressed','true');
-  fireEvent.click(screen.getByRole('button',{name:/Packing/}));
-  expect(screen.getByRole('heading',{name:'Pack and dispatch'})).toBeInTheDocument();
+import {PRODUCTS,PARTS,STAGES,orderUrl} from './millingData';
+import {narrationText,LANGUAGES} from './Narration';
+jest.mock('./CinematicScene',()=>()=> <div>Cinematic mill</div>);
+const next=name=>fireEvent.click(screen.getByRole('button',{name}));
+function arrival(){fireEvent.change(screen.getByLabelText('Customer name'),{target:{value:'Asha'}});for(const name of ['Clean and dust-free','Remove every small stone','Completely dry'])fireEvent.click(screen.getByRole('checkbox',{name}));}
+test('fixed pricing, required checklist and receipt confirmation',()=>{
+ render(<App/>);
+ next(/Turmeric/);
+ expect(screen.getByText('₹1,250')).toBeInTheDocument();
+ next(/Weigh my batch/);
+ expect(screen.getByRole('alert')).toHaveTextContent(/preparation checks/);
+ arrival();
+ next('50 kg'); next(/Weigh my batch/);
+ expect(screen.getByRole('heading',{name:'Digital weighing'})).toBeInTheDocument();
+ expect(screen.getAllByText('₹2,500').length).toBeGreaterThan(0);
+ next(/Review receipt/);
+ next(/Continue to hopper/);
+ expect(screen.getByRole('alert')).toHaveTextContent(/confirm/);
+ next('Cash');next('Confirm demo receipt');next(/Continue to hopper/);
+ expect(screen.getByRole('heading',{name:'Pour & feed'})).toBeInTheDocument();
+ next(/Inspect the mill/);expect(screen.getByRole('heading',{name:'Master cutaway'})).toBeInTheDocument();
+ next(/Collect powder/);next(/Finish booking/);
+ expect(screen.getByRole('heading',{name:'Complete your request'})).toBeInTheDocument();
+ next('Request delivery');expect(screen.getByLabelText(/Delivery address/)).toBeRequired();
 });
-test('fallback without device camera',()=>{
-  render(<App/>);
-  fireEvent.click(screen.getByRole('button',{name:/Use Camera/}));
-  expect(screen.getByRole('status')).toHaveTextContent(/Camera unavailable/);
+test('camera fallback',()=>{render(<App/>);next('Use Camera');expect(screen.getByRole('status')).toHaveTextContent(/Camera unavailable/);});
+test('product rates, seven stages and components, WhatsApp order detail',()=>{
+ expect(PRODUCTS.map(p=>p.rate)).toEqual([10,50,50]);expect(STAGES).toHaveLength(7);expect(PARTS).toHaveLength(7);
+ const url=orderUrl({name:'Asha',phone:'8008203852',product:'Besan',quantity:10,rate:10,fineness:'Fine',payment:'Cash',delivery:'Collect at shop',address:'',feedback:'',rating:5});
+ expect(decodeURIComponent(url)).toContain('Milling charge: ₹100');expect(decodeURIComponent(url)).toContain('not paid');expect(url).toMatch(/^https:\/\/wa.me\/918008203852\?text=/);
 });
-test('all products have seven stages and WhatsApp link contains order details',()=>{
-  for(const product of PRODUCTS) expect(getSteps(product,product.options[0],'Fine')).toHaveLength(7);
-  const url=orderUrl({name:'Asha',phone:'8008203852',product:'Besan',quantity:10});
-  expect(url).toMatch(/^https:\/\/wa.me\/918008203852\?text=/);
-  expect(decodeURIComponent(url)).toContain('Quantity: 10 kg');
-});
+
+test('three narration languages cover all seven scenes',()=>{for(const language of LANGUAGES)for(let step=0;step<7;step++)expect(narrationText(language.id,step,'Atta',25,10,'UPI','Fine').length).toBeGreaterThan(30);});

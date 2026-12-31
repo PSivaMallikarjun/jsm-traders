@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import CinematicScene from './CinematicScene';
 import Narration from './Narration';
+import MillingFilm,{HeroFilm} from './MillingFilm';
 import useCamera from './useCamera';
 import {PRODUCTS,CHECKLIST,STAGES,money,orderUrl} from './millingData';
 import './App.css';
@@ -58,8 +59,14 @@ export default function JSMTraders(){
    setLink(url);setError('');window.open(url,'_blank','noopener,noreferrer');
  }
  useEffect(()=>{document.title='JSM Traders | Grain to goodness';},[]);
- return <div className="jsm luxury editorial" style={{'--accent':product.color,'--powder':product.powder,'--scenes':'url(/images/milling-scenes.webp)','--spice-scenes':'url(/images/spice-scenes.webp)','--cutaways':'url(/images/mill-cutaways.webp)','--shop-front':'url(/images/shop-front.webp)'}}>
-  <header className="site-header"><a className="brand" href="#top"><span className="brand-mark" aria-hidden="true">J</span><span>JSM Traders<small>YADADRI BHONGIR · TELANGANA</small></span></a><nav aria-label="Main navigation"><a href="#preparation">Before milling</a><a href="#gallery">Our shop</a><a className="nav-order" href="#experience">Start a booking ↗</a></nav></header>
+ useEffect(()=>{
+  if(typeof IntersectionObserver==='undefined'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const sections=document.querySelectorAll('.motion-heading,.story-band,.preparation,.journey-heading,.gallery .section-heading');
+  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('is-revealed');io.unobserve(e.target);}}),{threshold:.13});
+  sections.forEach(el=>{el.classList.add('scroll-reveal');io.observe(el);});return()=>io.disconnect();
+ },[]);
+ return <div className="jsm luxury editorial motion-edition" style={{'--accent':product.color,'--powder':product.powder,'--scenes':'url(/images/milling-scenes.webp)','--spice-scenes':'url(/images/spice-scenes.webp)','--cutaways':'url(/images/mill-cutaways.webp)','--shop-front':'url(/images/shop-front.webp)'}}>
+  <header className="site-header"><a className="brand" href="#top"><span className="brand-mark" aria-hidden="true">J</span><span>JSM Traders<small>YADADRI BHONGIR · TELANGANA</small></span></a><nav aria-label="Main navigation"><a href="#film">Watch the process</a><a href="#preparation">Before milling</a><a href="#gallery">Our shop</a><a className="nav-order" href="#experience">Start a booking ↗</a></nav></header>
   <main id="top">
    <section className="journey-hero">
     <div className="hero-grid wrap">
@@ -67,21 +74,13 @@ export default function JSMTraders(){
       <p className="eyebrow">Atta · Turmeric · Mirchi milling</p>
       <h1>Bring the grain.<br/> <em>See the magic.</em></h1>
       <p>Discover exactly how your ingredients become fresh flour and spices. Try our interactive mill tour, then book your own batch.</p>
-      <a className="button golden hero-cta" href="#experience">Start your milling journey <span aria-hidden="true">↗</span></a>
+      <div className="hero-main-actions"><a className="button golden hero-cta" href="#film">Watch the milling film <span aria-hidden="true">↗</span></a><a className="film-secondary" href="#experience">Book your batch →</a></div>
       <div className="hero-product-picker" role="group" aria-label="Preview a mill">{PRODUCTS.map(p=><button type="button" key={p.id} aria-pressed={selected===p.id} onClick={()=>changeProduct(p.id)}><span className={'product-swatch '+p.id}/><span>{p.title}<small>{money(p.rate)}/kg</small></span></button>)}</div>
      </div>
-     <div className="hero-visual" aria-label="Animated preview of milling stages">
-      <div className="hero-orbit orbit-one" aria-hidden="true"/><div className="hero-orbit orbit-two" aria-hidden="true"/>
-      <div className="floating-machine" style={{'--machine-position':['atta','turmeric','mirchi'].indexOf(product.id)*50+'%'}}>
-       <div className="hero-machine-art" role="img" aria-label={'Conceptual '+product.title+' mill'}/>
-       <div className="hero-machine-caption"><span className="status-dot"/> Inside the {product.title.toLowerCase()} mill</div>
-      </div>
-      <div className="floating-sample"><div className={'hero-sample-image '+product.id}/><span>Freshly milled</span><strong>{product.options[0]}</strong></div>
-      <div className="floating-quote"><span>YOUR 25 KG BATCH</span><strong>{money(25*product.rate)}</strong><small>Milling charge · {product.title}</small><div className="quote-bar"><i/><i/><i/><i/><i/><i/><i/></div></div>
-      <div className="floating-progress"><span className="hero-live-dot"/> Seven steps, one fresh batch</div>
-     </div>
+     <HeroFilm product={product}/>
     </div>
    </section>
+   <MillingFilm product={product} onProduct={changeProduct}/>
    <section className="story-band" aria-label="Milling services"><div className="wrap story-grid">
     <div className="story-intro"><h2>Three mills.<br/>One fresh start.</h2><p>Choose the service you need.</p></div>
     {PRODUCTS.map((p,i)=><a key={p.id} href="#experience" className={'story-tile '+p.id} onClick={()=>changeProduct(p.id)}><div className="story-photo" style={{'--machine-position':i*50+'%'}}/><div><h3>{p.title}</h3><span>{money(p.rate)} / kg <b aria-hidden="true">↗</b></span></div></a>)}
@@ -118,7 +117,7 @@ export default function JSMTraders(){
        {step===4&&<><h3>Master cutaway</h3><p className="muted">Tap pins 1–7 on the machine or select a component in the adjacent engineering panel.</p><div className="current-machine"><img src={'/images/'+product.photo} alt="Actual shop milling equipment"/><span>Actual JSM equipment<br/><b>{product.title} mill</b></span></div><div className="info-note">Never open the chamber, touch blades, or remove guards while a mill is operating. This sectional illustration is educational.</div></>}
        {step===5&&<><h3>Output & collection</h3><p className="muted">Fresh {variety.toLowerCase()} collects under the dust sleeve, ready to pack.</p><div className="output-summary"><span>Input batch</span><strong>{kg} kg</strong><span>Selected texture</span><strong>{fineness}</strong><span>Milling charge</span><strong>{money(amount)}</strong></div><small className="muted">Actual output weight may vary by ingredient and handling.</small></>}
        {step===6&&<form onSubmit={submit} className="finish-form"><div className="question-subprogress">Final details · {finishQuestion+1} of 4</div>
-        {finishQuestion===0&&<><h3>How can we reach you?</h3><p className="muted">We'll use your number to confirm your milling request.</p><label>Mobile phone<input required type="tel" autoComplete="tel" pattern="[+]?[0-9 ()-]{10,16}" value={phone} onChange={e=>{setPhone(e.target.value);setLink('');}} placeholder="Enter mobile number"/></label></>}
+        {finishQuestion===0&&<><h3>How can we reach you?</h3><p className="muted">We'll use your number to confirm your milling request.</p><label>Mobile phone<input required type="tel" autoComplete="tel" value={phone} onChange={e=>{setPhone(e.target.value);setLink('');}} placeholder="Enter mobile number"/></label></>}
         {finishQuestion===1&&<><h3>How will you receive your batch?</h3><fieldset><legend>Collection or delivery</legend><div className="choices">{['Collect at shop','Request delivery'].map(d=><button key={d} type="button" aria-pressed={delivery===d} onClick={()=>{setDelivery(d);setLink('');}}>{d}</button>)}</div></fieldset>{delivery==='Request delivery'&&<label>Delivery address / preferred time<textarea required value={address} onChange={e=>{setAddress(e.target.value);setLink('');}} placeholder="Address and preferred time"/><small>Delivery availability, timing and charges must be confirmed by the shop.</small></label>}</>}
         {finishQuestion===2&&<><h3>How was the mill tour?</h3><fieldset><legend>Optional rating</legend><div className="star-row">{[1,2,3,4,5].map(r=><button type="button" key={r} aria-label={r+' stars'} aria-pressed={rating===r} className={rating>=r?'rated':''} onClick={()=>setRating(r)}>★</button>)}</div></fieldset><label>Feedback (optional)<textarea value={feedback} onChange={e=>setFeedback(e.target.value)} placeholder="Tell us what we can improve"/></label></>}
         {finishQuestion===3&&<><h3>Complete your request</h3><div className="output-summary"><span>{name} · {variety}</span><strong>{kg} kg</strong><span>Milling amount</span><strong>{money(amount)}</strong><span>Fineness</span><strong>{fineness}</strong><span>Fulfilment</span><strong>{delivery}</strong><span>Payment preference</span><strong>{payment}</strong></div><small className="muted">No real payment or automatic delivery booking. Send the prefilled message to confirm with us.</small></>}

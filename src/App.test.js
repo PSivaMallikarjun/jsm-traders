@@ -2,6 +2,7 @@ import {fireEvent,render,screen,within} from '@testing-library/react';
 import App from './App';
 import {PRODUCTS,PARTS,STAGES,orderUrl} from './millingData';
 import {narrationText,LANGUAGES} from './Narration';
+import {chapterForTime,filmCaption,FILM_SECONDS} from './MillingFilm';
 jest.mock('./CinematicScene',()=>()=> <div>Cinematic mill</div>);
 const next=name=>fireEvent.click(screen.getByRole('button',{name}));
 function arrival(){fireEvent.change(screen.getByLabelText('Customer name'),{target:{value:'Asha'}});next('Continue →');next('Continue →');next('50 kg');next('Continue →');for(const name of ['Clean and dust-free','Remove every small stone','Completely dry'])fireEvent.click(screen.getByRole('checkbox',{name}));}
@@ -35,3 +36,5 @@ test('product rates, seven stages and components, WhatsApp order detail',()=>{
 });
 
 test('three narration languages cover all seven scenes',()=>{for(const language of LANGUAGES)for(let step=0;step<7;step++)expect(narrationText(language.id,step,'Atta',25,10,'UPI','Fine').length).toBeGreaterThan(30);});
+
+test('film timing, product-specific multilingual chapters',()=>{expect(FILM_SECONDS).toBe(56);expect(chapterForTime(0)).toBe(0);expect(chapterForTime(8)).toBe(1);expect(chapterForTime(56)).toBe(6);for(const p of PRODUCTS)for(const l of LANGUAGES)for(let i=0;i<7;i++)expect(filmCaption(l.id,p,i).length).toBeGreaterThan(15);});

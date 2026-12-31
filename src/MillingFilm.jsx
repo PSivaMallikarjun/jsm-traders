@@ -1,0 +1,142 @@
+import {useEffect,useRef,useState} from 'react';
+import {PRODUCTS,STAGES,money} from './millingData';
+import {LANGUAGES} from './Narration';
+
+export const CHAPTER_SECONDS=8;
+export const FILM_SECONDS=CHAPTER_SECONDS*7;
+const shortTitles=['At the counter','Digital weighing','Receipt preview','Pour & feed','Inside the mill','Powder collection','Packing & handover'];
+const overlayTitles=['Welcome to JSM','Every kilo counts','Clear pricing','From sack to hopper','Rotor · stator · sieve','Freshly ground','Ready to collect'];
+const voiceByLang={
+ 'en-IN':(name)=>[
+  'Welcome. Bring your clean, dry ingredients to J S M Traders.',
+  'A twenty five kilogram batch of '+name+' is weighed digitally.',
+  'Choose cash or U P I at the counter. No online payment.',
+  'Prepared ingredients flow into the hopper, ready for milling.',
+  'The rotor spins against the stator. The sieve grades the powder.',
+  'Fresh '+name+' powder falls into a steel collection drum.',
+  'Your batch is packed. Send a request to arrange collection or delivery.'
+ ],
+ 'te-IN':(name)=>[
+  'జే ఎస్ ఎం ట్రేడర్స్‌కు స్వాగతం. శుభ్రమైన, పొడి పదార్థాలు తీసుకురండి.',
+  'ఇరవై ఐదు కిలోల '+name+' సంచిని డిజిటల్ త్రాసుపై తూస్తారు.',
+  'కౌంటర్‌లో నగదు లేదా యూపీఐ ఎంచుకోండి. ఆన్‌లైన్ చెల్లింపు లేదు.',
+  'సిద్ధం చేసిన పదార్థాలను హాపర్‌లో పోస్తారు.',
+  'రోటర్ తిరుగుతుంది. స్టేటర్, జల్లెడ పొడిని మెత్తగా చేస్తాయి.',
+  'తాజా '+name+' పొడి స్టీల్ డ్రమ్‌లో చేరుతుంది.',
+  'పొడిని ప్యాక్ చేస్తాం. తీసుకెళ్లడానికి లేదా డెలివరీ కోసం అడగండి.'
+ ],
+ 'hi-IN':(name)=>[
+  'जे एस एम ट्रेडर्स में स्वागत है। साफ और सूखी सामग्री लाएँ।',
+  'पच्चीस किलो '+name+' को डिजिटल तराजू पर तौला जाता है।',
+  'काउंटर पर नकद या यूपीआई चुनें। ऑनलाइन भुगतान नहीं होता।',
+  'तैयार सामग्री हॉपर में डाली जाती है।',
+  'रोटर स्टेटर के साथ घूमता है। छलनी बारीकी तय करती है।',
+  'ताजा '+name+' पाउडर स्टील ड्रम में इकट्ठा होता है।',
+  'पाउडर पैक करते हैं। दुकान से लेने या डिलीवरी का अनुरोध करें।'
+ ]
+};
+export function filmCaption(lang,product,index){
+ const names=product.id==='atta'?['flour','పిండి','आटा']:product.id==='turmeric'?['turmeric','పసుపు','हल्दी']:['chilli','మిరప','मिर्च'];
+ return voiceByLang[lang](names[lang==='en-IN'?0:lang==='te-IN'?1:2])[index];
+}
+export const chapterForTime=t=>Math.max(0,Math.min(6,Math.floor(t/CHAPTER_SECONDS)));
+function useOnScreen(ref){
+ const [visible,setVisible]=useState(false);
+ useEffect(()=>{
+   if(typeof IntersectionObserver==='undefined'){return;}
+   const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{threshold:.15});
+   if(ref.current)observer.observe(ref.current);
+   return()=>observer.disconnect();
+ },[ref]);
+ return visible;
+}
+function useReducedMotion(){
+ const [reduced,setReduced]=useState(()=>typeof window!=='undefined'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+ useEffect(()=>{const m=window.matchMedia?.('(prefers-reduced-motion: reduce)');if(!m)return;const onChange=()=>setReduced(m.matches);m.addEventListener?.('change',onChange);return()=>m.removeEventListener?.('change',onChange);},[]);
+ return reduced;
+}
+function setPlaying(video,play){if(!video)return;if(play){const p=video.play();p?.catch(()=>{});}else if(!video.paused)video.pause();}
+function FilmOverlay({stage,product,time,compact=false}){
+ const local=(time-stage*CHAPTER_SECONDS)/CHAPTER_SECONDS;
+ return <div className={'film-overlays'+(compact?' compact':'')} aria-hidden="true">
+  <div key={stage+'-label'} className="film-scene-label"><span className="film-live-point"/>{String(stage+1).padStart(2,'0')} / 07 · {shortTitles[stage]}</div>
+  {stage===1&&<div className="film-glass film-scale"><small>DIGITAL WEIGHT · DEMO</small><strong>{(25*Math.min(1,local*4)).toFixed(2)} <em>kg</em></strong><span>{money(25*product.rate)} milling charge</span></div>}
+  {stage===2&&<div className="film-glass film-receipt"><span>Receipt preview</span><strong>{money(25*product.rate)}</strong><small>25 kg × {money(product.rate)}/kg</small><small>UPI or cash · no payment taken</small></div>}
+  {stage===3&&<div className="film-glass film-callout"><i/>Stainless-steel hopper<small>Gravity-fed ingredient flow</small></div>}
+  {stage===4&&<div className="film-glass film-callout"><i/>Grinding chamber<small>Conceptual rotating rotor</small></div>}
+  {stage===5&&<div className="film-glass film-callout"><i/>{product.options[0]}<small>Powder collected in steel drum</small></div>}
+  {stage===6&&<div className="film-glass film-packed"><span>✓</span><div><strong>Ready for collection</strong><small>Illustrative packing step</small></div></div>}
+  <div key={stage+'-title'} className="film-title-strip"><span>{product.title} milling</span><strong>{overlayTitles[stage]}</strong></div>
+ </div>
+}
+export function HeroFilm({product}){
+ const video=useRef(null),holder=useRef(null);
+ const visible=useOnScreen(holder),reduced=useReducedMotion();
+ const [time,setTime]=useState(0),[stopped,setStopped]=useState(false),[failed,setFailed]=useState(false),[heroPlaying,setHeroPlaying]=useState(false);
+ useEffect(()=>{setTime(0);setFailed(false);},[product.id]);
+ useEffect(()=>{setPlaying(video.current,visible&&!stopped&&!reduced&&!failed);},[visible,stopped,reduced,failed,product.id]);
+ return <div className="hero-film-shell" ref={holder}>
+   <div className="hero-film-halo" aria-hidden="true"/>
+   <div className="hero-film-window">
+    <div className="hero-film-top"><span><b/> JSM · Milling in motion</span><span>25 kg example</span></div>
+    <div className="hero-film-view">
+     {!failed?<video key={product.id} ref={video} muted playsInline loop preload="metadata" src={'/images/film-'+product.id+'.mp4'} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlay={()=>setHeroPlaying(true)} onPause={()=>setHeroPlaying(false)} onError={()=>setFailed(true)} poster="/images/shop-front.webp" aria-label={'Animated '+product.title+' milling film'}/>:<div className="film-image-fallback"/>}
+     <FilmOverlay stage={chapterForTime(time)} product={product} time={time} compact/>
+    </div>
+    <div className="hero-film-bottom"><span>Animated reconstruction</span><button type="button" aria-label={heroPlaying?'Pause hero film':'Play hero film'} onClick={()=>{setStopped(heroPlaying);setPlaying(video.current,!heroPlaying);}}>{heroPlaying?'Ⅱ':'▶'}</button></div>
+    <div className="hero-film-progress"><span style={{width:Math.min(100,time/FILM_SECONDS*100)+'%'}}/></div>
+   </div>
+   <div className="hero-film-price"><span>{product.title} milling</span><strong>{money(product.rate)}<small>/kg</small></strong></div>
+ </div>
+}
+export default function MillingFilm({product,onProduct}){
+ const container=useRef(null),video=useRef(null);
+ const visible=useOnScreen(container),reduced=useReducedMotion();
+ const [time,setTime]=useState(0),[playing,setIsPlaying]=useState(false),[userPaused,setUserPaused]=useState(false),[failed,setFailed]=useState(false);
+ const [language,setLanguage]=useState('te-IN'),[voice,setVoice]=useState(false),[voiceStatus,setVoiceStatus]=useState('');
+ const [duration,setDuration]=useState(FILM_SECONDS);
+ const chapter=chapterForTime(time),caption=filmCaption(language,product,chapter);
+ const speechAvailable=typeof window!=='undefined'&&'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+ useEffect(()=>{setTime(0);setDuration(FILM_SECONDS);setFailed(false);setVoiceStatus('');},[product.id]);
+ useEffect(()=>{setPlaying(video.current,visible&&!userPaused&&!reduced&&!failed);},[visible,userPaused,reduced,failed,product.id]);
+ // Spoken lines begin at each chapter boundary. The video itself is silent.
+ useEffect(()=>{
+  if(!speechAvailable||!voice||!playing||!visible)return;
+  const synth=window.speechSynthesis;
+  const match=synth.getVoices().find(v=>v.lang.toLowerCase()===language.toLowerCase())||synth.getVoices().find(v=>v.lang.toLowerCase().startsWith(language.slice(0,2)));
+  if(!match){setVoiceStatus('This device has no matching voice. Captions remain available.');return;}
+  let active=true;
+  synth.cancel();
+  const line=new SpeechSynthesisUtterance(caption);line.voice=match;line.lang=language;line.rate=1.05;
+  line.onstart=()=>{if(active)setVoiceStatus('Narration on');};
+  line.onerror=()=>{if(active)setVoiceStatus('Voice playback unavailable. Read the caption.');};
+  synth.speak(line);
+  return()=>{active=false;synth.cancel();};
+ },[speechAvailable,voice,playing,visible,language,caption]);
+ function seek(t){const next=Math.max(0,Math.min(duration-.05,t));if(video.current){video.current.currentTime=next;setTime(next);}}
+ function toggle(){if(!video.current)return;if(video.current.paused){setUserPaused(false);setPlaying(video.current,true);}else{setUserPaused(true);video.current.pause();}}
+ function selectChapter(i){seek(i*CHAPTER_SECONDS);if(!reduced){setUserPaused(false);setPlaying(video.current,true);}}
+ return <section id="film" className="motion-section" ref={container}>
+  <div className="wrap">
+   <div className="motion-heading"><h2>Watch your ingredients transform.</h2><p>A continuous, seven-chapter motion-graphics tour. Choose your mill, then watch the journey from arrival to packing.</p></div>
+   <div className="film-product-tabs" role="group" aria-label="Choose film product">{PRODUCTS.map(p=><button type="button" key={p.id} aria-pressed={product.id===p.id} onClick={()=>onProduct(p.id)}><span className={'product-swatch '+p.id}/>{p.title}<small>{money(p.rate)}/kg</small></button>)}</div>
+   <div className="film-theatre">
+    <div className="film-viewport">
+     {!failed?<video key={product.id} ref={video} muted playsInline preload="metadata" src={'/images/film-'+product.id+'.mp4'} poster="/images/shop-front.webp" onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onLoadedMetadata={e=>setDuration(e.currentTarget.duration||FILM_SECONDS)} onPlay={()=>setIsPlaying(true)} onPause={()=>setIsPlaying(false)} onEnded={()=>{setIsPlaying(false);setUserPaused(true);}} onError={()=>setFailed(true)} aria-label={'Continuous '+product.title+' milling motion graphics'}/>:<div className="film-image-fallback"><p>Film unavailable. Use the interactive booking tour below.</p></div>}
+     <FilmOverlay stage={chapter} product={product} time={time}/>
+     <div className="film-caption" lang={language}>{caption}</div>
+    </div>
+    <div className="film-transport">
+     <button type="button" disabled={failed} onClick={toggle} className="film-play" aria-label={playing?'Pause milling film':'Play milling film'}>{playing?'Ⅱ':'▶'}</button>
+     <span className="film-clock">0:{String(Math.floor(time)).padStart(2,'0')} / 0:56</span>
+     <input type="range" min="0" max={Math.max(.1,duration-.05)} step=".1" value={Math.min(time,duration-.05)} aria-label="Seek milling film" onChange={e=>seek(Number(e.target.value))} disabled={failed}/>
+     <button className="film-restart" type="button" onClick={()=>{seek(0);setUserPaused(false);setPlaying(video.current,true);}} disabled={failed}>↻ Replay</button>
+    </div>
+    <div className="film-chapters" role="group" aria-label="Film chapters">{STAGES.map((s,i)=><button key={s.short} type="button" aria-pressed={chapter===i} onClick={()=>selectChapter(i)} disabled={failed}><span>{String(i+1).padStart(2,'0')}</span>{s.short}</button>)}</div>
+    <div className="film-narration"><div role="group" aria-label="Film narration language">{LANGUAGES.map(l=><button type="button" key={l.id} aria-pressed={language===l.id} onClick={()=>{setLanguage(l.id);setVoiceStatus('');}}>{l.label}</button>)}</div><button type="button" className="film-voice" aria-pressed={voice} disabled={!speechAvailable||failed} onClick={()=>{setVoice(v=>!v);setVoiceStatus('');}}>{voice?'■ Stop narration':'♪ Enable voice-over'}</button><span aria-live="polite">{voiceStatus||'Captions included · device speech voices'}</span></div>
+   </div>
+   <p className="film-disclosure">Illustrative motion graphics based on JSM’s workshop photographs. Not live footage or a verified manufacturing drawing.</p>
+   <a href="#experience" className="film-book-link">Try the interactive booking <span aria-hidden="true">↗</span></a>
+  </div>
+ </section>
+}

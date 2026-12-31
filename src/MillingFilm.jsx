@@ -69,24 +69,58 @@ function FilmOverlay({stage,product,time,compact=false}){
   <div key={stage+'-title'} className="film-title-strip"><span>{product.title} milling</span><strong>{overlayTitles[stage]}</strong></div>
  </div>
 }
+// Each animated screen is an illustrative preview, not an order or payment.
+export const HERO_PREVIEW=[
+ {question:'What are we milling?',detail:'Choose your ingredient',choices:['Select product','Clean & dry','Ready to mill'],status:'Batch selected'},
+ {question:'How much is in your sack?',detail:'Digital scale · 25 kg example',choices:['10 kg','25 kg','50 kg'],status:'Weight recorded'},
+ {question:'Confirm your milling charge',detail:'Display-only receipt preview',choices:['UPI','Cash'],status:'Receipt preview'},
+ {question:'Ready for the hopper?',detail:'Clean ingredients feed into the mill',choices:['Dust-free','Stone-free','Sun-dried'],status:'Feeding ingredients'},
+ {question:'Inside your mill',detail:'Grinding & sieve grading',choices:['Fine','Medium','Coarse'],status:'Grinding in progress'},
+ {question:'Fresh powder is collecting',detail:'Through the dust sleeve into the drum',choices:['Collect','Check texture'],status:'Powder collected'},
+ {question:'Your batch is ready!',detail:'Arrange collection or request delivery',choices:['Collect at shop','Request delivery'],status:'Packing complete'}
+];
 export function HeroFilm({product}){
  const video=useRef(null),holder=useRef(null);
  const visible=useOnScreen(holder),reduced=useReducedMotion();
  const [time,setTime]=useState(0),[stopped,setStopped]=useState(false),[failed,setFailed]=useState(false),[heroPlaying,setHeroPlaying]=useState(false);
+ const stage=chapterForTime(time),preview=HERO_PREVIEW[stage];
  useEffect(()=>{setTime(0);setFailed(false);},[product.id]);
  useEffect(()=>{setPlaying(video.current,visible&&!stopped&&!reduced&&!failed);},[visible,stopped,reduced,failed,product.id]);
- return <div className="hero-film-shell" ref={holder}>
-   <div className="hero-film-halo" aria-hidden="true"/>
-   <div className="hero-film-window">
-    <div className="hero-film-top"><span><b/> JSM · Milling in motion</span><span>25 kg example</span></div>
-    <div className="hero-film-view">
-     {!failed?<video key={product.id} ref={video} muted playsInline loop preload="metadata" src={'/images/film-'+product.id+'.mp4'} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlay={()=>setHeroPlaying(true)} onPause={()=>setHeroPlaying(false)} onError={()=>setFailed(true)} poster="/images/shop-front.webp" aria-label={'Animated '+product.title+' milling film'}/>:<div className="film-image-fallback"/>}
-     <FilmOverlay stage={chapterForTime(time)} product={product} time={time} compact/>
-    </div>
-    <div className="hero-film-bottom"><span>Animated reconstruction</span><button type="button" aria-label={heroPlaying?'Pause hero film':'Play hero film'} onClick={()=>{setStopped(heroPlaying);setPlaying(video.current,!heroPlaying);}}>{heroPlaying?'Ⅱ':'▶'}</button></div>
-    <div className="hero-film-progress"><span style={{width:Math.min(100,time/FILM_SECONDS*100)+'%'}}/></div>
+ function goTo(i){const t=i*CHAPTER_SECONDS;setTime(t);if(video.current){video.current.currentTime=t;if(!reduced&&!stopped&&visible)setPlaying(video.current,true);}}
+ const choices=stage===0?[product.title,'Clean & dry','Ready to mill']:preview.choices;
+ return <div className={'booking-orbit'+(heroPlaying?' is-playing':'')} ref={holder} aria-label="Animated booking preview">
+   <div className="orbit-halo" aria-hidden="true"/>
+   <div className="orbit-ring" aria-hidden="true"/>
+   <div className="orbit-status orbit-glass" aria-hidden="true">
+    <span className="orbit-dot"/><div key={stage}><small>EXAMPLE BATCH</small><strong>{preview.status}</strong></div>
    </div>
-   <div className="hero-film-price"><span>{product.title} milling</span><strong>{money(product.rate)}<small>/kg</small></strong></div>
+   <div className="orbit-board">
+    <div className="orbit-board-head"><span className="orbit-brand">JSM <b>Traders</b></span><span>PREVIEW · {String(stage+1).padStart(2,'0')}/07</span></div>
+    <div className="orbit-board-body">
+     <div className="orbit-machine">
+      {!failed?<video key={product.id} ref={video} muted playsInline loop preload="metadata" src={'/images/film-'+product.id+'.mp4'} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlay={()=>setHeroPlaying(true)} onPause={()=>setHeroPlaying(false)} onError={()=>setFailed(true)} poster={'/images/'+product.photo} aria-label={'Animated '+product.title+' milling film'}/>:<img src={'/images/'+product.photo} alt={product.machine}/>}
+      <div className="orbit-machine-tag" key={stage}><span className="orbit-dot"/>{STAGES[stage].short} · {product.title}</div>
+     </div>
+     <div className="orbit-question" key={product.id+'-'+stage} aria-hidden="true">
+      <div className="orbit-question-kicker">{product.title} milling</div>
+      <h3>{preview.question.split(" ").map((word,i)=><span key={i} style={{"--word-delay":(i*.12)+"s"}}>{word}{" "}</span>)}</h3>
+      <p>{preview.detail}</p>
+      <div className="orbit-options">{choices.map((c,i)=><div key={c} className={'orbit-choice '+(i===(stage===1?1:0)?'selected':'')}><span>{String.fromCharCode(65+i)}</span>{c}{i===(stage===1?1:0)&&<b>✓</b>}</div>)}</div>
+      <div className="orbit-next">{stage===6?'Ready to request':'Continue'} <span>→</span></div>
+     </div>
+    </div>
+    <div className="orbit-board-progress"><span style={{width:Math.min(100,time/FILM_SECONDS*100)+'%'}}/></div>
+   </div>
+   <div className="orbit-receipt orbit-glass" aria-hidden="true">
+    <div className="orbit-receipt-row"><span>25 kg × {money(product.rate)}/kg</span><span>{product.native}</span></div>
+    <strong key={product.id}>{money(25*product.rate)}</strong>
+    <div className="orbit-receipt-row"><span>Milling estimate</span><i>{stage===6?'✓ Packed':'Demo only'}</i></div>
+   </div>
+   <div className="orbit-controls">
+    <div role="group" aria-label="Preview scene">{STAGES.map((s,i)=><button type="button" key={s.short} aria-label={'Preview '+s.short} aria-pressed={stage===i} onClick={()=>goTo(i)} title={s.short}><span/></button>)}</div>
+    <button className="orbit-play" type="button" aria-label={heroPlaying?'Pause hero film':'Play hero film'} disabled={failed} onClick={()=>{setStopped(heroPlaying);setPlaying(video.current,!heroPlaying);}}>{heroPlaying?'Ⅱ':'▶'}</button>
+    <a href="#experience">Start your own batch ↗</a>
+   </div>
  </div>
 }
 export default function MillingFilm({product,onProduct}){

@@ -148,3 +148,18 @@
 .is-playing .orbit-question h3>span{animation:orbit-word .28s var(--word-delay) both}
 @keyframes orbit-word{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){.is-playing .orbit-question h3>span{animation:none}}
+
+/* Demonstration cursor follows the video timeline rather than real user input. */
+.orbit-question{position:relative}
+.orbit-choice.demo-selected{animation:none;background:#4d384e;color:#fff5e5;border-color:#4d384e;transition:background .18s,color .18s,border-color .18s}
+.orbit-next.demo-continued{color:#6b368d;border-color:#9255bf;text-shadow:0 0 8px #aa73d25c}
+.orbit-demo-cursor{position:absolute;left:0;top:0;width:26px;height:33px;z-index:6;pointer-events:none;transition:transform .24s linear;will-change:transform}
+.orbit-cursor-arrow{position:absolute;left:0;top:0;width:25px;height:31px;display:block;filter:drop-shadow(0 2px 3px #1b1028a8);transform-origin:3px 3px;transition:transform .12s ease}
+.orbit-cursor-arrow:before,.orbit-cursor-arrow:after{content:'';position:absolute;inset:0;clip-path:polygon(4% 0,91% 62%,56% 65%,72% 94%,52% 100%,37% 72%,8% 94%);background:#35263e}
+.orbit-cursor-arrow:after{inset:2.5px 4px 4px 2px;background:#fffaf4}
+.orbit-cursor-arrow.pressed{transform:scale(.83)}
+.orbit-cursor-ripple{position:absolute;left:3px;top:3px;width:34px;height:34px;display:block;border-radius:50%;border:2px solid #9462c2;box-shadow:0 0 12px #ae78f38c;background:#c493f23c;pointer-events:none;transition:transform .17s linear,opacity .15s linear}
+/* Keep the form and demonstration cursor unobstructed by the floating quote. */
+.orbit-receipt{right:auto;left:2%;transform:rotate(-4deg)}
+@keyframes orbit-card-b{50%{transform:rotate(-2deg) translate(4px,8px)}}
+@media(prefers-reduced-motion:reduce){.orbit-demo-cursor{display:none}}

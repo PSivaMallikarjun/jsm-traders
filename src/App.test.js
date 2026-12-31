@@ -2,7 +2,7 @@ import {fireEvent,render,screen,within} from '@testing-library/react';
 import App from './App';
 import {PRODUCTS,PARTS,STAGES,orderUrl} from './millingData';
 import {narrationText,LANGUAGES} from './Narration';
-import {chapterForTime,filmCaption,FILM_SECONDS} from './MillingFilm';
+import {chapterForTime,filmCaption,FILM_SECONDS,previewCursorPose} from './MillingFilm';
 jest.mock('./CinematicScene',()=>()=> <div>Cinematic mill</div>);
 const next=name=>fireEvent.click(screen.getByRole('button',{name}));
 function arrival(){fireEvent.change(screen.getByLabelText('Customer name'),{target:{value:'Asha'}});next('Continue →');next('Continue →');next('50 kg');next('Continue →');for(const name of ['Clean and dust-free','Remove every small stone','Completely dry'])fireEvent.click(screen.getByRole('checkbox',{name}));}
@@ -44,4 +44,12 @@ test('spatial preview covers all seven workflow stages',()=>{
   expect(within(preview).getAllByRole('button')).toHaveLength(7);
   fireEvent.click(within(preview).getByRole('button',{name:'Preview Cutaway'}));
   expect(within(preview).getByRole('button',{name:'Preview Cutaway'})).toHaveAttribute('aria-pressed','true');
+});
+
+test('illustrative pointer moves to choices and clicks continue in sync with film',()=>{
+ const points={start:{x:100,y:10},choice:{x:50,y:70},next:{x:35,y:150}};
+ expect(previewCursorPose(0,points)).toMatchObject({x:100,y:10,selected:false});
+ expect(previewCursorPose(2.1,points)).toMatchObject({x:50,y:70,selected:true,pressed:true});
+ expect(previewCursorPose(5.1,points)).toMatchObject({x:35,y:150,continued:true,pressed:true});
+ render(<App/>);expect(screen.getByTestId('demo-cursor')).toBeInTheDocument();
 });

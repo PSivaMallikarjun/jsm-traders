@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {PRODUCTS,STAGES,money} from './millingData';
 import {LANGUAGES} from './Narration';
 
@@ -79,6 +79,40 @@ export const HERO_PREVIEW=[
  {question:'Fresh powder is collecting',detail:'Through the dust sleeve into the drum',choices:['Collect','Check texture'],status:'Powder collected'},
  {question:'Your batch is ready!',detail:'Arrange collection or request delivery',choices:['Collect at shop','Request delivery'],status:'Packing complete'}
 ];
+// The pointer is a non-interactive illustration. It follows the film clock,
+// so seeking, looping and pausing also control the demonstration clicks.
+export function previewCursorPose(seconds,points){
+ const t=Math.max(0,Math.min(8,seconds));
+ const ease=n=>n*n*(3-2*n);
+ const move=(a,b,p)=>({x:a.x+(b.x-a.x)*ease(p),y:a.y+(b.y-a.y)*ease(p)});
+ const between=(a,b)=>t>=a&&t<=b;
+ const point=t<.65?points.start:t<1.95?move(points.start,points.choice,(t-.65)/1.3):t<3.4?points.choice:t<4.8?move(points.choice,points.next,(t-3.4)/1.4):points.next;
+ const click=between(2,2.48)?(t-2)/.48:between(5,5.48)?(t-5)/.48:null;
+ return {...point,click,pressed:between(2,2.17)||between(5,5.17),selected:t>=2,continued:t>=5};
+}
+function PreviewQuestion({product,stage,preview,choices,phase,reduced}){
+ const panel=useRef(null),chosen=useRef(null),next=useRef(null);
+ const [points,setPoints]=useState({start:{x:100,y:45},choice:{x:60,y:120},next:{x:50,y:215}});
+ const selectedIndex=stage===1?1:0;
+ useLayoutEffect(()=>{
+  const el=panel.current,a=chosen.current,b=next.current;
+  if(!el||!a||!b)return;
+  const update=()=>setPoints({start:{x:Math.max(24,el.clientWidth*.72),y:44},choice:{x:a.offsetLeft+a.offsetWidth*.49,y:a.offsetTop+a.offsetHeight*.5},next:{x:b.offsetLeft+b.offsetWidth*.78,y:b.offsetTop+b.offsetHeight*.5}});
+  update();
+  if(typeof ResizeObserver==='undefined')return;
+  const observer=new ResizeObserver(update);observer.observe(el);observer.observe(a);observer.observe(b);
+  return()=>observer.disconnect();
+ },[stage,product.id]);
+ const pose=previewCursorPose(phase,points);
+ return <div className="orbit-question" ref={panel} aria-hidden="true">
+  <div className="orbit-question-kicker">{product.title} milling</div>
+  <h3>{preview.question.split(" ").map((word,i)=><span key={i} style={{"--word-delay":(i*.12)+"s"}}>{word}{" "}</span>)}</h3>
+  <p>{preview.detail}</p>
+  <div className="orbit-options">{choices.map((c,i)=><div key={c} ref={i===selectedIndex?chosen:null} className={'orbit-choice '+(i===selectedIndex&&(pose.selected||reduced)?'selected demo-selected':'')}><span>{String.fromCharCode(65+i)}</span>{c}{i===selectedIndex&&(pose.selected||reduced)&&<b>✓</b>}</div>)}</div>
+  <div ref={next} className={'orbit-next'+(pose.continued?' demo-continued':'')}>{stage===6?'Ready to request':'Continue'} <span>→</span></div>
+  {!reduced&&<div className="orbit-demo-cursor" data-testid="demo-cursor" style={{transform:'translate3d('+pose.x+'px,'+pose.y+'px,0)'}}><i className="orbit-cursor-ripple" style={{opacity:pose.click===null?0:1-pose.click,transform:'translate(-50%,-50%) scale('+(pose.click===null?.2:.2+pose.click*1.7)+')'}}/><span className={'orbit-cursor-arrow'+(pose.pressed?' pressed':'')}/></div>}
+ </div>
+}
 export function HeroFilm({product}){
  const video=useRef(null),holder=useRef(null);
  const visible=useOnScreen(holder),reduced=useReducedMotion();
@@ -101,13 +135,7 @@ export function HeroFilm({product}){
       {!failed?<video key={product.id} ref={video} muted playsInline loop preload="metadata" src={'/images/film-'+product.id+'.mp4'} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlay={()=>setHeroPlaying(true)} onPause={()=>setHeroPlaying(false)} onError={()=>setFailed(true)} poster={'/images/'+product.photo} aria-label={'Animated '+product.title+' milling film'}/>:<img src={'/images/'+product.photo} alt={product.machine}/>}
       <div className="orbit-machine-tag" key={stage}><span className="orbit-dot"/>{STAGES[stage].short} · {product.title}</div>
      </div>
-     <div className="orbit-question" key={product.id+'-'+stage} aria-hidden="true">
-      <div className="orbit-question-kicker">{product.title} milling</div>
-      <h3>{preview.question.split(" ").map((word,i)=><span key={i} style={{"--word-delay":(i*.12)+"s"}}>{word}{" "}</span>)}</h3>
-      <p>{preview.detail}</p>
-      <div className="orbit-options">{choices.map((c,i)=><div key={c} className={'orbit-choice '+(i===(stage===1?1:0)?'selected':'')}><span>{String.fromCharCode(65+i)}</span>{c}{i===(stage===1?1:0)&&<b>✓</b>}</div>)}</div>
-      <div className="orbit-next">{stage===6?'Ready to request':'Continue'} <span>→</span></div>
-     </div>
+     <PreviewQuestion key={product.id+'-'+stage} product={product} stage={stage} preview={preview} choices={choices} phase={time-stage*CHAPTER_SECONDS} reduced={reduced}/>
     </div>
     <div className="orbit-board-progress"><span style={{width:Math.min(100,time/FILM_SECONDS*100)+'%'}}/></div>
    </div>

@@ -40,6 +40,15 @@ export function filmCaption(lang,product,index){
  return voiceByLang[lang](names[lang==='en-IN'?0:lang==='te-IN'?1:2])[index];
 }
 export const chapterForTime=t=>Math.max(0,Math.min(6,Math.floor(t/CHAPTER_SECONDS)));
+// A continuous one-way yaw spans each chapter boundary: the reverse face
+// conceals the scene change at 180°, then the new front returns at 360°.
+export function horizontalTurn(seconds,{firstPass=true,skipEntrance=false}={}){
+ const stage=chapterForTime(seconds),phase=seconds-stage*CHAPTER_SECONDS;
+ const ease=n=>{const p=Math.max(0,Math.min(1,n));return 360*p*p*(3-2*p);};
+ if(phase>=6.8)return ease((phase-6.8)/2.4);
+ if(phase<1.2&&!skipEntrance&&(stage>0||!firstPass))return ease((phase+1.2)/2.4);
+ return 0;
+}
 function useOnScreen(ref){
  const [visible,setVisible]=useState(false);
  useEffect(()=>{
@@ -114,13 +123,30 @@ function PreviewQuestion({product,stage,preview,choices,phase,reduced}){
  </div>
 }
 export function HeroFilm({product}){
- const video=useRef(null),holder=useRef(null);
+ const video=useRef(null),holder=useRef(null),rotor=useRef(null);
+ const priorTime=useRef(0),looped=useRef(false),skipEntrance=useRef(null);
  const visible=useOnScreen(holder),reduced=useReducedMotion();
  const [time,setTime]=useState(0),[stopped,setStopped]=useState(false),[failed,setFailed]=useState(false),[heroPlaying,setHeroPlaying]=useState(false);
  const stage=chapterForTime(time),preview=HERO_PREVIEW[stage];
- useEffect(()=>{setTime(0);setFailed(false);},[product.id]);
+ useLayoutEffect(()=>{setTime(0);setFailed(false);priorTime.current=0;looped.current=false;skipEntrance.current=null;rotor.current?.style.setProperty('--turn-angle','0deg');},[product.id]);
+ useEffect(()=>{
+  if(reduced||failed){rotor.current?.style.setProperty('--turn-angle','0deg');return;}
+  if(!heroPlaying)return;
+  let frame;
+  const draw=()=>{
+   const t=video.current?.currentTime||0,chapter=chapterForTime(t);
+   if(priorTime.current>53&&t<2)looped.current=true;
+   priorTime.current=t;
+   if(skipEntrance.current!==null&&(chapter!==skipEntrance.current||t-chapter*CHAPTER_SECONDS>=1.2))skipEntrance.current=null;
+   const angle=horizontalTurn(t,{firstPass:!looped.current,skipEntrance:skipEntrance.current===chapter});
+   rotor.current?.style.setProperty('--turn-angle',angle+'deg');
+   frame=requestAnimationFrame(draw);
+  };
+  draw();return()=>cancelAnimationFrame(frame);
+ },[heroPlaying,reduced,failed,product.id]);
  useEffect(()=>{setPlaying(video.current,visible&&!stopped&&!reduced&&!failed);},[visible,stopped,reduced,failed,product.id]);
- function goTo(i){const t=i*CHAPTER_SECONDS;setTime(t);if(video.current){video.current.currentTime=t;if(!reduced&&!stopped&&visible)setPlaying(video.current,true);}}
+ function goTo(i){const t=i*CHAPTER_SECONDS;skipEntrance.current=i;priorTime.current=t;rotor.current?.style.setProperty('--turn-angle','0deg');setTime(t);if(video.current){video.current.currentTime=t;if(!reduced&&!stopped&&visible)setPlaying(video.current,true);}}
+ const loadingStage=time-stage*CHAPTER_SECONDS>=6.8?(stage+1)%STAGES.length:stage;
  const choices=stage===0?[product.title,'Clean & dry','Ready to mill']:preview.choices;
  return <div className={'booking-orbit'+(heroPlaying?' is-playing':'')} ref={holder} aria-label="Animated booking preview">
    <div className="orbit-halo" aria-hidden="true"/>
@@ -131,6 +157,7 @@ export function HeroFilm({product}){
     <div key={stage} className="orbit-status-content"><strong>{preview.status}</strong><p>{STAGES[stage].marker}</p></div>
     <div className="orbit-mini-track">{STAGES.map((s,i)=><span key={s.short} className={i<=stage?'filled':''}/>)}</div>
    </div>
+   <div className="orbit-rotor" ref={rotor} data-testid="horizontal-rotor">
    <div className="orbit-board">
     <div className="orbit-board-head"><span className="orbit-brand">JSM <b>Traders</b></span><span>PREVIEW · {String(stage+1).padStart(2,'0')}/07</span></div>
     <div className="orbit-board-body">
@@ -141,6 +168,17 @@ export function HeroFilm({product}){
      <PreviewQuestion key={product.id+'-'+stage} product={product} stage={stage} preview={preview} choices={choices} phase={time-stage*CHAPTER_SECONDS} reduced={reduced}/>
     </div>
     <div className="orbit-board-progress"><span style={{width:Math.min(100,time/FILM_SECONDS*100)+'%'}}/></div>
+   </div>
+   <div className="orbit-board-back" aria-hidden="true" data-testid="turn-loading">
+    <div className="orbit-back-brand">JSM <b>Traders</b></div>
+    <div className="orbit-loading">
+     <div className="orbit-load-symbol"><i/><i/><i/></div>
+     <small>{product.title} · {String(loadingStage+1).padStart(2,'0')}/07</small>
+     <strong>Preparing {STAGES[loadingStage].short.toLowerCase()}</strong>
+     <div className="orbit-skeleton"><i/><i/><i/></div>
+    </div>
+    <div className="orbit-back-track"><i/></div>
+   </div>
    </div>
    <div className="orbit-receipt orbit-glass" aria-hidden="true">
     <div className="orbit-panel-head"><span className="orbit-dot"/><small>{stage===6?'Batch summary':'Milling estimate'}</small><span>{product.native}</span></div>

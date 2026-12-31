@@ -2,7 +2,7 @@ import {fireEvent,render,screen,within} from '@testing-library/react';
 import App from './App';
 import {PRODUCTS,PARTS,STAGES,orderUrl} from './millingData';
 import {narrationText,LANGUAGES} from './Narration';
-import {chapterForTime,filmCaption,FILM_SECONDS,previewCursorPose} from './MillingFilm';
+import {chapterForTime,filmCaption,FILM_SECONDS,previewCursorPose,horizontalTurn} from './MillingFilm';
 jest.mock('./CinematicScene',()=>()=> <div>Cinematic mill</div>);
 const next=name=>fireEvent.click(screen.getByRole('button',{name}));
 function arrival(){fireEvent.change(screen.getByLabelText('Customer name'),{target:{value:'Asha'}});next('Continue →');next('Continue →');next('50 kg');next('Continue →');for(const name of ['Clean and dust-free','Remove every small stone','Completely dry'])fireEvent.click(screen.getByRole('checkbox',{name}));}
@@ -52,4 +52,17 @@ test('illustrative pointer moves to choices and clicks continue in sync with fil
  expect(previewCursorPose(2.1,points)).toMatchObject({x:50,y:70,selected:true,pressed:true});
  expect(previewCursorPose(5.1,points)).toMatchObject({x:35,y:150,continued:true,pressed:true});
  render(<App/>);expect(screen.getByTestId('demo-cursor')).toBeInTheDocument();
+});
+
+test('horizontal rotation hides chapter swap at 180 degrees and completes a full one-way turn',()=>{
+ expect(horizontalTurn(6.8)).toBe(0);
+ expect(horizontalTurn(7.4)).toBeCloseTo(56.25);
+ expect(horizontalTurn(8)).toBeCloseTo(180);
+ expect(horizontalTurn(8.6)).toBeCloseTo(303.75);
+ expect(horizontalTurn(9.19)).toBeGreaterThan(359);
+ expect(horizontalTurn(9.21)).toBe(0);
+ expect(horizontalTurn(0)).toBe(0);
+ expect(horizontalTurn(0,{firstPass:false})).toBeCloseTo(180);
+ expect(horizontalTurn(8,{skipEntrance:true})).toBe(0);
+ render(<App/>);expect(screen.getByTestId('horizontal-rotor')).toContainElement(screen.getByTestId('turn-loading'));
 });

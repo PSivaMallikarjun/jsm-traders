@@ -163,3 +163,55 @@
 .orbit-receipt{right:auto;left:2%;transform:rotate(-4deg)}
 @keyframes orbit-card-b{50%{transform:rotate(-2deg) translate(4px,8px)}}
 @media(prefers-reduced-motion:reduce){.orbit-demo-cursor{display:none}}
+
+/* Spatial glass choreography: independent card angles and a shared moving light field. */
+.booking-orbit{perspective:1050px;perspective-origin:48% 46%;min-height:515px;padding:88px 14px 106px;isolation:isolate}
+.orbit-light-field{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:38%;opacity:.9}
+.orbit-light-field i{position:absolute;display:block;filter:blur(22px);border-radius:50%;mix-blend-mode:screen}
+.orbit-light-field i:nth-child(1){width:72%;height:23%;top:20%;left:-3%;background:linear-gradient(90deg,transparent,#c089f56e,#a14ee987,transparent);transform:rotate(-26deg)}
+.orbit-light-field i:nth-child(2){width:60%;height:17%;bottom:17%;right:-3%;background:linear-gradient(90deg,transparent,#e8bd8b4f,#e1bff55e,transparent);transform:rotate(22deg)}
+.orbit-light-field i:nth-child(3){width:40%;height:53%;top:12%;right:12%;background:radial-gradient(ellipse,#9c5bcb51,transparent 69%);filter:blur(28px)}
+.orbit-halo{inset:0 -2% 0;background:radial-gradient(ellipse at 66% 25%,#a95ce864,transparent 54%),radial-gradient(ellipse at 12% 78%,#d6a6bb48,transparent 50%);filter:blur(25px)}
+.orbit-ring{inset:9% 2% 12%;transform:rotate(-19deg) rotateX(18deg);border-color:#b18bd930;box-shadow:0 0 64px #995ed632,inset 0 0 60px #995ed620}
+.is-playing .orbit-light-field i:nth-child(1){animation:orbit-light-top 11s ease-in-out infinite}
+.is-playing .orbit-light-field i:nth-child(2){animation:orbit-light-bottom 11s ease-in-out infinite}
+.is-playing .orbit-light-field i:nth-child(3){animation:orbit-halo-pulse 11s ease-in-out infinite}
+@keyframes orbit-light-top{0%,100%{transform:translate(-9%,4%) rotate(-26deg);opacity:.6}45%{transform:translate(44%,35%) rotate(-15deg);opacity:1}75%{transform:translate(12%,8%) rotate(-22deg);opacity:.72}}
+@keyframes orbit-light-bottom{0%,100%{transform:translate(16%,5%) rotate(22deg);opacity:.65}48%{transform:translate(-39%,-15%) rotate(32deg);opacity:1}}
+@keyframes orbit-halo-pulse{0%,100%{transform:scale(.88);opacity:.6}50%{transform:scale(1.28);opacity:1}}
+.orbit-board{z-index:2;transform:translateZ(0) rotateY(-15deg) rotateX(6deg) rotateZ(-3deg);border:1px solid #e9d6f5aa;box-shadow:0 28px 70px #09060eb0,0 0 0 5px #ffffff0b,0 0 30px #b28ad930;overflow:hidden}
+.is-playing .orbit-board{animation:orbit-board-depth 12s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes orbit-board-depth{0%,100%{transform:translate3d(0,0,0) rotateY(-17deg) rotateX(7deg) rotateZ(-3deg)}30%{transform:translate3d(1%,-2px,15px) rotateY(-4deg) rotateX(2deg) rotateZ(-1deg)}56%{transform:translate3d(-1%,-11px,9px) rotateY(11deg) rotateX(-4deg) rotateZ(1.6deg)}80%{transform:translate3d(0,-4px,4px) rotateY(-7deg) rotateX(2deg) rotateZ(-1deg)}}
+.orbit-board-head{background:linear-gradient(112deg,#f5eee2,#e8d7ed 55%,#fff2db)}
+.orbit-glass{overflow:hidden;border:1px solid #e7c9f663;background:linear-gradient(139deg,#c098f039 0%,#8b62a728 38%,#211a2d72 100%);backdrop-filter:blur(19px) saturate(145%);-webkit-backdrop-filter:blur(19px) saturate(145%);color:#fff9ff;box-shadow:0 18px 34px #10091c63,inset 0 1px 1px #ffedff69,inset 0 0 22px #d3b1ef15;isolation:isolate}
+.orbit-glass:before{content:'';position:absolute;inset:-80% -70%;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 36%,#f6dbff0a 42%,#fcf1ff55 49%,#e4b4ff20 55%,transparent 61%);transform:translateX(-36%) rotate(-8deg);opacity:.8}
+.is-playing .orbit-glass:before{animation:orbit-glass-sweep 8s ease-in-out infinite}
+.orbit-receipt:before{animation-delay:-2.8s!important}
+@keyframes orbit-glass-sweep{0%,15%{transform:translateX(-54%) rotate(-8deg);opacity:0}36%{opacity:.85}62%,100%{transform:translateX(54%) rotate(-8deg);opacity:0}}
+.orbit-panel-head{display:flex;align-items:center;gap:7px;font-size:10px;color:#f3ddfb;font-weight:700;white-space:nowrap}
+.orbit-panel-head small{font-size:10px;letter-spacing:.035em;text-transform:uppercase;color:#f4e2ff;margin:0;font-weight:900}
+.orbit-panel-head>span:last-child{margin-left:auto;font-size:10px;color:#efddf6}
+.orbit-panel-head .orbit-dot{background:#edc9b1;box-shadow:0 0 12px #d9aaff}
+.orbit-status{left:auto;right:-1%;top:3%;display:block;width:48%;max-width:247px;padding:14px 16px;transform:translateZ(52px) rotateY(17deg) rotateZ(4deg);transform-origin:right center;z-index:3}
+.orbit-status-content{animation:orbit-rise .6s ease both;margin-top:9px}
+.orbit-status-content strong{font-size:18px;line-height:1.12;letter-spacing:-.035em;color:#fff7ff;text-shadow:0 2px 12px #1a0c2980}
+.orbit-status-content p{margin:4px 0 0;font-size:11px;color:#e0cde9;line-height:1.35}
+.orbit-mini-track{display:flex;gap:3px;margin-top:10px}
+.orbit-mini-track span{height:3px;flex:1;border-radius:3px;background:#f0d8ff32;transition:background .4s}
+.orbit-mini-track .filled{background:#efcafa;box-shadow:0 0 7px #e0a5f5a0}
+.orbit-receipt{left:-2%;right:auto;bottom:8%;width:47%;max-width:250px;padding:15px 17px;background:linear-gradient(135deg,#bda0da54,#5f456e5c 46%,#2d253b9b);color:#fff7ff;border:1px solid #ead0fb6e;transform:translateZ(44px) rotateY(-20deg) rotateZ(-5deg);transform-origin:left center}
+.orbit-receipt-value{display:flex;align-items:center;gap:13px;justify-content:space-between;padding:2px 0 5px}
+.orbit-receipt-value>span{font-size:12px;text-align:right;color:#f2e0f5;line-height:1.32;font-weight:700}
+.orbit-receipt strong{font-size:clamp(29px,3.3vw,44px);color:#fff8fb;text-shadow:0 2px 10px #120a24a0;line-height:1.1;margin:3px 0}
+.orbit-receipt-row{color:#ebd6f0;font-size:10px}
+.orbit-receipt i{color:#fff4fa;background:#f4d8fa26;border:1px solid #e5baf77d;font-size:9px}
+.is-playing .orbit-status{animation:orbit-status-depth 12s cubic-bezier(.45,0,.55,1) infinite}
+.is-playing .orbit-receipt{animation:orbit-receipt-depth 12s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes orbit-status-depth{0%,100%{transform:translate3d(0,-2px,52px) rotateY(17deg) rotateZ(4deg);opacity:.88}32%{transform:translate3d(-3%,-8px,64px) rotateY(5deg) rotateX(5deg) rotateZ(1deg);opacity:1}58%{transform:translate3d(0,9px,42px) rotateY(-15deg) rotateX(-4deg) rotateZ(-3deg);opacity:.82}82%{transform:translate3d(2%,1px,54px) rotateY(9deg) rotateZ(2deg);opacity:.95}}
+@keyframes orbit-receipt-depth{0%,100%{transform:translate3d(0,0,44px) rotateY(-20deg) rotateZ(-5deg);opacity:.94}30%{transform:translate3d(3%,7px,31px) rotateY(-4deg) rotateX(-5deg) rotateZ(-2deg);opacity:.81}57%{transform:translate3d(1%,-5px,67px) rotateY(15deg) rotateX(4deg) rotateZ(2deg);opacity:1}82%{transform:translate3d(-2%,2px,48px) rotateY(-8deg) rotateZ(-3deg);opacity:.94}}
+@media(min-width:760px){.booking-orbit{min-height:565px;padding:99px 15px 116px}.orbit-board-body{min-height:335px}.orbit-status{top:5%;right:-2%}.orbit-receipt{bottom:8%;left:-2%}}
+@media(max-width:759px){.booking-orbit{min-height:0;padding:77px 5px 96px;perspective:850px}.orbit-status{top:1%;right:0;max-width:200px;width:54%;padding:10px 11px;transform:translateZ(22px) rotateY(10deg) rotateZ(3deg)}.orbit-status-content{margin-top:6px}.orbit-status-content strong{font-size:13px}.orbit-status-content p{font-size:9px}.orbit-mini-track{margin-top:6px}.orbit-panel-head small{font-size:8px}.orbit-panel-head>span:last-child{font-size:8px}.orbit-receipt{left:0;bottom:8%;padding:9px 11px;max-width:190px;width:51%;transform:translateZ(20px) rotateY(-13deg) rotateZ(-3deg)}.orbit-receipt-value{gap:6px}.orbit-receipt-value>span{font-size:10px}.orbit-receipt strong{font-size:28px}.orbit-receipt-row{font-size:9px}.is-playing .orbit-board{animation:orbit-board-mobile-depth 12s ease-in-out infinite}.is-playing .orbit-status{animation:orbit-mobile-status 12s ease-in-out infinite}.is-playing .orbit-receipt{animation:orbit-mobile-receipt 12s ease-in-out infinite}}
+@keyframes orbit-board-mobile-depth{0%,100%{transform:rotateY(-7deg) rotateZ(-1.5deg)}50%{transform:translateY(-4px) rotateY(6deg) rotateZ(1deg)}}
+@keyframes orbit-mobile-status{0%,100%{transform:rotateY(10deg) rotateZ(3deg);opacity:.9}50%{transform:translateY(-3px) rotateY(-8deg) rotateZ(-2deg);opacity:1}}
+@keyframes orbit-mobile-receipt{0%,100%{transform:rotateY(-13deg) rotateZ(-3deg);opacity:.95}50%{transform:translateY(4px) rotateY(7deg) rotateZ(2deg);opacity:.85}}
+@media(prefers-reduced-motion:reduce){.booking-orbit *,.booking-orbit *:before{animation:none!important;transition:none!important}.orbit-board,.orbit-status,.orbit-receipt{transform:none;opacity:1}.orbit-light-field{opacity:.6}}

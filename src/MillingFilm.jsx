@@ -125,8 +125,11 @@ export function HeroFilm({product}){
  return <div className={'booking-orbit'+(heroPlaying?' is-playing':'')} ref={holder} aria-label="Animated booking preview">
    <div className="orbit-halo" aria-hidden="true"/>
    <div className="orbit-ring" aria-hidden="true"/>
+   <div className="orbit-light-field" aria-hidden="true"><i/><i/><i/></div>
    <div className="orbit-status orbit-glass" aria-hidden="true">
-    <span className="orbit-dot"/><div key={stage}><small>EXAMPLE BATCH</small><strong>{preview.status}</strong></div>
+    <div className="orbit-panel-head"><span className="orbit-dot"/><small> milling progress</small><span>{String(stage+1).padStart(2,'0')}/07</span></div>
+    <div key={stage} className="orbit-status-content"><strong>{preview.status}</strong><p>{STAGES[stage].marker}</p></div>
+    <div className="orbit-mini-track">{STAGES.map((s,i)=><span key={s.short} className={i<=stage?'filled':''}/>)}</div>
    </div>
    <div className="orbit-board">
     <div className="orbit-board-head"><span className="orbit-brand">JSM <b>Traders</b></span><span>PREVIEW · {String(stage+1).padStart(2,'0')}/07</span></div>
@@ -140,9 +143,9 @@ export function HeroFilm({product}){
     <div className="orbit-board-progress"><span style={{width:Math.min(100,time/FILM_SECONDS*100)+'%'}}/></div>
    </div>
    <div className="orbit-receipt orbit-glass" aria-hidden="true">
-    <div className="orbit-receipt-row"><span>25 kg × {money(product.rate)}/kg</span><span>{product.native}</span></div>
-    <strong key={product.id}>{money(25*product.rate)}</strong>
-    <div className="orbit-receipt-row"><span>Milling estimate</span><i>{stage===6?'✓ Packed':'Demo only'}</i></div>
+    <div className="orbit-panel-head"><span className="orbit-dot"/><small>{stage===6?'Batch summary':'Milling estimate'}</small><span>{product.native}</span></div>
+    <div className="orbit-receipt-value"><strong key={product.id}>{money(25*product.rate)}</strong><span>25 kg<br/>{money(product.rate)}/kg</span></div>
+    <div className="orbit-receipt-row"><span>{product.title} · milling only</span><i>{stage===6?'✓ Packed':'Preview'}</i></div>
    </div>
    <div className="orbit-controls">
     <div role="group" aria-label="Preview scene">{STAGES.map((s,i)=><button type="button" key={s.short} aria-label={'Preview '+s.short} aria-pressed={stage===i} onClick={()=>goTo(i)} title={s.short}><span/></button>)}</div>
